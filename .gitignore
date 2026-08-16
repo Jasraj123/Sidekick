@@ -1,0 +1,50 @@
+# See https://help.github.com/articles/ignoring-files/ for more about ignoring files.
+
+# dependencies
+/node_modules
+# The real install lives here, symlinked as node_modules. The `.nosync` suffix
+# is what keeps iCloud from syncing (and later evicting) 33k dependency files,
+# which makes every read block on a download.
+/node_modules.nosync
+/.pnp
+.pnp.*
+.yarn/*
+!.yarn/patches
+!.yarn/plugins
+!.yarn/releases
+!.yarn/versions
+
+# testing
+/coverage
+
+# next.js
+/.next/
+/out/
+
+# production
+/build
+
+# misc
+.DS_Store
+*.pem
+
+# debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+
+# env files — every real one stays local; only the template is published
+.env*
+!.env.example
+
+# service account keys, in case one is ever dropped into the repo
+*service-account*.json
+*credentials*.json
+
+# vercel
+.vercel
+
+# typescript
+*.tsbuildinfo
+next-env.d.ts
