@@ -41,6 +41,19 @@ export function feedFromMessages(
   const events: FeedEvent[] = [];
 
   for (const message of messages) {
+    // Show the user's own turn as a bubble so the feed reads as a conversation,
+    // not just a stream of tool outputs with no visible prompt.
+    if (message.role === "user") {
+      const said = message.parts
+        .map((part) => (part.type === "text" ? part.text : ""))
+        .join(" ")
+        .trim();
+      if (said) {
+        events.push({ id: `${message.id}-user`, type: "user", body: said });
+      }
+      continue;
+    }
+
     if (message.role !== "assistant") continue;
 
     for (const part of message.parts) {

@@ -10,8 +10,6 @@ export default async function HomePage() {
 
   return (
     <HudShell
-      sessionMode={session.mode}
-      email={session.mode === "user" ? session.email : null}
       firstName={session.mode === "user" ? session.firstName : null}
       calendarConnected={calendarConnected}
     />

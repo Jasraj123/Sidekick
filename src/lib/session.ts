@@ -6,6 +6,7 @@ import { normalizeTimeZone } from "@/lib/time";
 
 export const GUEST_COOKIE_NAME = "sidekick_guest_id";
 export const GUEST_COOKIE_MAX_AGE = 60 * 60 * 24; // one day, matching prune_demo_data
+export const SOLO_OWNER_GUEST_ID = "owner";
 
 export type SidekickSession =
   | {
@@ -58,6 +59,12 @@ export async function resolveSession(
         timeZone,
       };
     }
+  }
+
+  // Personal deployment: one stable tenant id so notes survive cookie rotation
+  // and the 24-hour demo prune does not wipe the owner's memory.
+  if (env.soloOwner()) {
+    return { mode: "guest", guestId: SOLO_OWNER_GUEST_ID, label: "owner", timeZone };
   }
 
   const cookieStore = await cookies();

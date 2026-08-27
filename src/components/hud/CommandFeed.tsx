@@ -62,5 +62,13 @@ function FeedItem({
       return <TaskCard event={event} onToggle={() => onToggleTask(event.id)} />;
     case "text":
       return <ResponseSnippet event={event} />;
+    case "user":
+      return (
+        <div className="flex justify-end">
+          <p className="feed-enter max-w-[80%] rounded-lg rounded-br-sm border border-border bg-surface px-3.5 py-2 text-[13px] leading-relaxed text-foreground">
+            {event.body}
+          </p>
+        </div>
+      );
   }
 }

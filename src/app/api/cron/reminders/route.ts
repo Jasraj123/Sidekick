@@ -1,6 +1,7 @@
 import { env } from "@/lib/env";
+import { SOLO_OWNER_GUEST_ID } from "@/lib/session";
 import { supabaseAdmin } from "@/lib/supabase/admin";
-import type { DueReminderRow } from "@/lib/supabase/types";
+import { REMINDER_COLUMNS, type DueReminderRow, type ReminderRow } from "@/lib/supabase/types";
 
 export const maxDuration = 60;
 
@@ -102,7 +103,29 @@ export async function GET(request: Request) {
   }
 
   const reminders = due ?? [];
-  const delivered = await deliver(reminders);
+  let soloDue: DueReminderRow[] = [];
+
+  if (env.soloOwner()) {
+    const { data, error: soloError } = await admin
+      .from("demo_reminders")
+      .select(REMINDER_COLUMNS)
+      .eq("guest_id", SOLO_OWNER_GUEST_ID)
+      .eq("status", "pending")
+      .lte("scheduled_for", cutoff)
+      .order("scheduled_for", { ascending: true })
+      .limit(BATCH_SIZE);
+
+    if (soloError) {
+      console.error("[cron] failed to read solo reminders", soloError);
+    } else {
+      soloDue = ((data ?? []) as ReminderRow[]).map((row) => ({
+        ...row,
+        user_id: SOLO_OWNER_GUEST_ID,
+      }));
+    }
+  }
+
+  const delivered = await deliver([...reminders, ...soloDue]);
 
   // Flip status only after a delivery attempt, so a webhook outage doesn't
   // silently swallow reminders. Without a webhook configured we still advance
@@ -124,17 +147,37 @@ export async function GET(request: Request) {
     }
   }
 
-  // Keep the guest sandbox from growing without bound.
-  const { data: pruned, error: pruneError } = await admin.rpc("prune_demo_data", {
-    older_than: "24 hours",
-  });
-  if (pruneError) console.error("[cron] demo prune failed", pruneError);
+  if (soloDue.length > 0) {
+    const { error: soloUpdateError } = await admin
+      .from("demo_reminders")
+      .update({ status: "notified" })
+      .in(
+        "id",
+        soloDue.map((reminder) => reminder.id),
+      );
+    if (soloUpdateError) {
+      console.error("[cron] failed to mark solo reminders notified", soloUpdateError);
+    } else {
+      marked += soloDue.length;
+    }
+  }
+
+  // Keep the guest sandbox from growing without bound. Solo-owner memory
+  // lives in those same tables, so never prune it on a personal deployment.
+  let pruned = null;
+  if (!env.soloOwner()) {
+    const result = await admin.rpc("prune_demo_data", {
+      older_than: "24 hours",
+    });
+    pruned = result.data;
+    if (result.error) console.error("[cron] demo prune failed", result.error);
+  }
 
   return Response.json({
     ok: true,
     checkedAt: new Date().toISOString(),
     lookaheadMinutes,
-    due: reminders.length,
+    due: reminders.length + soloDue.length,
     delivered,
     marked,
     webhookConfigured: Boolean(env.notifyWebhookUrl()),

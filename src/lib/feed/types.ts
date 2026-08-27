@@ -38,6 +38,12 @@ export type TextFeedEvent = {
   body: string;
 };
 
+export type UserFeedEvent = {
+  id: string;
+  type: "user";
+  body: string;
+};
+
 /**
  * The result of reading the calendar, as one card rather than one per event.
  * A nine-meeting day rendered as nine "event created" cards is both wrong and
@@ -63,6 +69,7 @@ export type FeedEvent =
   | VectorFeedEvent
   | TaskFeedEvent
   | TextFeedEvent
+  | UserFeedEvent
   | ScheduleFeedEvent;
 
 export type ConnectionStatus = "connected" | "listening" | "offline";
